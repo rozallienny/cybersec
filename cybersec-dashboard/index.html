@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cybersecurity Fundamentals Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    background: #13001e;
+    color: #e2e8f0;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px;
+    min-height: 100vh;
+    background: #1a0028;
+    border-right: 1px solid #2d0045;
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+  }
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid #2d0045;
+  }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px;
+    background: #e040fb;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+  }
+  .sidebar-logo .logo-icon svg { width: 20px; height: 20px; fill: white; }
+  .sidebar-logo h2 { font-size: 13px; font-weight: 700; color: #e2e8f0; line-height: 1.3; }
+  .sidebar-logo span { font-size: 11px; color: #57606a; }
+
+  .nav { margin-top: 16px; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    color: #8892a4;
+    font-size: 13px;
+    font-weight: 500;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .nav-item:hover { color: #e2e8f0; background: #2d0045; }
+  .nav-item.active { color: #e040fb; border-left-color: #e040fb; background: #260040; }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .nav-section {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    color: #6a0080; padding: 16px 20px 6px; text-transform: uppercase;
+  }
+
+  /* ── Main ── */
+  .main {
+    flex: 1;
+    margin-left: 220px;
+    padding: 28px 32px 60px;
+    overflow-y: auto;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Header */
+  .page-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .page-header h1 { font-size: 20px; font-weight: 700; color: #e2e8f0; }
+  .page-header p { font-size: 13px; color: #57606a; margin-top: 2px; }
+  .badge {
+    background: #1a2540; border: 1px solid #e040fb;
+    color: #e040fb; font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+  }
+
+  /* Cards grid */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card {
+    background: #1a0028; border: 1px solid #1e2a3a;
+    border-radius: 10px; padding: 18px;
+  }
+  .card-label { font-size: 11px; color: #57606a; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  .card-value { font-size: 28px; font-weight: 700; margin: 6px 0 2px; }
+  .card-sub { font-size: 12px; color: #57606a; }
+  .text-blue { color: #e040fb; }
+  .text-green { color: #00e5ff; }
+  .text-amber { color: #ff4081; }
+  .text-purple { color: #7c5cd8; }
+
+  /* Section */
+  .section { margin-bottom: 28px; }
+  .section-title { font-size: 14px; font-weight: 700; color: #c9d1d9; margin-bottom: 14px; border-bottom: 1px solid #1e2a3a; padding-bottom: 8px; }
+
+  /* Progress bar */
+  .progress-wrap { margin-bottom: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .progress-label span:first-child { color: #c9d1d9; font-weight: 500; }
+  .progress-label span:last-child { color: #57606a; }
+  .progress-bar { height: 7px; background: #1e2a3a; border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .fill-blue { background: #e040fb; }
+  .fill-green { background: #00e5ff; }
+  .fill-amber { background: #ff4081; }
+  .fill-purple { background: #7c5cd8; }
+
+  /* Modules */
+  .module-list { display: flex; flex-direction: column; gap: 10px; }
+  .module-row {
+    background: #1a0028; border: 1px solid #1e2a3a;
+    border-radius: 8px; padding: 14px 16px;
+    display: grid; grid-template-columns: 1fr auto auto;
+    align-items: center; gap: 16px;
+  }
+  .module-name { font-weight: 600; font-size: 13px; color: #e2e8f0; }
+  .module-desc { font-size: 11px; color: #57606a; margin-top: 2px; }
+  .module-time { font-size: 11px; color: #57606a; white-space: nowrap; }
+  .status-pill {
+    font-size: 10px; font-weight: 700; padding: 3px 10px;
+    border-radius: 20px; white-space: nowrap;
+  }
+  .status-done { background: #14291a; color: #00e5ff; border: 1px solid #00e5ff44; }
+  .status-wip  { background: #1a2540; color: #e040fb; border: 1px solid #e040fb44; }
+  .status-new  { background: #1e1e2a; color: #8892a4; border: 1px solid #3d4a5c44; }
+
+  /* Quiz */
+  .quiz-score-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .score-chip { background: #1e2a3a; border-radius: 6px; padding: 6px 14px; font-size: 12px; color: #8892a4; }
+  .score-chip strong { color: #e2e8f0; }
+
+  .quiz-card {
+    background: #1a0028; border: 1px solid #1e2a3a;
+    border-radius: 10px; padding: 20px; margin-bottom: 14px;
+  }
+  .quiz-topic { font-size: 12px; color: #e040fb; font-weight: 600; margin-bottom: 6px; }
+  .quiz-q { font-size: 14px; color: #e2e8f0; font-weight: 600; margin-bottom: 14px; }
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt {
+    padding: 10px 14px;
+    border: 1px solid #1e2a3a; border-radius: 7px;
+    cursor: pointer; font-size: 13px; color: #c9d1d9;
+    background: #13001e; transition: all 0.15s;
+  }
+  .quiz-opt:hover { border-color: #e040fb; color: #e040fb; background: #1a2540; }
+  .quiz-opt.correct { border-color: #00e5ff; background: #14291a; color: #00e5ff; cursor: default; }
+  .quiz-opt.wrong   { border-color: #ef4444; background: #2a1414; color: #ef4444; cursor: default; }
+  .quiz-opt.disabled { cursor: default; pointer-events: none; }
+  .quiz-feedback {
+    margin-top: 12px; padding: 10px 14px; border-radius: 7px;
+    font-size: 12px; font-weight: 600; display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok  { background: #14291a; color: #00e5ff; }
+  .quiz-feedback.bad { background: #2a1414; color: #ef4444; }
+
+  /* Planner */
+  .planner-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 20px; }
+  .day-cell {
+    background: #1a0028; border: 1px solid #1e2a3a;
+    border-radius: 8px; padding: 10px 8px; text-align: center;
+  }
+  .day-cell.today { border-color: #e040fb; background: #1a2540; }
+  .day-name { font-size: 10px; color: #57606a; font-weight: 700; text-transform: uppercase; }
+  .day-num  { font-size: 18px; font-weight: 700; color: #e2e8f0; margin: 4px 0; }
+  .day-cell.today .day-num { color: #e040fb; }
+  .day-dot { width: 6px; height: 6px; border-radius: 50%; margin: 0 auto; }
+  .dot-blue  { background: #e040fb; }
+  .dot-amber { background: #ff4081; }
+  .dot-none  { background: transparent; }
+
+  .event-list { display: flex; flex-direction: column; gap: 8px; }
+  .event-row {
+    background: #1a0028; border: 1px solid #1e2a3a;
+    border-radius: 8px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .event-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .event-info { flex: 1; }
+  .event-title { font-size: 13px; color: #e2e8f0; font-weight: 600; }
+  .event-date  { font-size: 11px; color: #57606a; }
+  .event-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .tag-quiz   { background: #1a2540; color: #e040fb; }
+  .tag-assign { background: #1f1a40; color: #7c5cd8; }
+  .tag-exam   { background: #2a1414; color: #ef4444; }
+  .tag-lec    { background: #1e2a3a; color: #8892a4; }
+
+  /* Leaderboard */
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table th { font-size: 11px; color: #57606a; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 12px; border-bottom: 1px solid #1e2a3a; text-align: left; }
+  .lb-table td { padding: 11px 12px; border-bottom: 1px solid #1e2a3a; font-size: 13px; vertical-align: middle; }
+  .lb-table tr:last-child td { border-bottom: none; }
+  .lb-table tbody tr:hover td { background: #1a2540; }
+  .lb-table .you td { background: #1a2540 !important; }
+  .rank-1 { color: #ff4081; font-weight: 800; font-size: 15px; }
+  .rank-2 { color: #8892a4; font-weight: 700; }
+  .rank-3 { color: #b45309; font-weight: 700; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: white; vertical-align: middle;
+  }
+  .avatar-cell { display: flex; align-items: center; gap: 8px; }
+  .badge-pill {
+    display: inline-block; font-size: 10px; padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .badge-gold   { background: #2a2000; color: #ff4081; border: 1px solid #ff408144; }
+  .badge-blue   { background: #1a2540; color: #e040fb; border: 1px solid #e040fb44; }
+  .badge-purple { background: #1f1a40; color: #7c5cd8; border: 1px solid #7c5cd844; }
+
+  /* Notes */
+  .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .note-card {
+    background: #1a0028; border: 1px solid #1e2a3a;
+    border-radius: 10px; padding: 16px;
+    border-top: 3px solid #e040fb;
+  }
+  .note-topic { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #57606a; margin-bottom: 6px; }
+  .note-title { font-size: 13px; font-weight: 700; color: #e2e8f0; margin-bottom: 8px; }
+  .note-body  { font-size: 12px; color: #8892a4; line-height: 1.6; }
+  .note-tag   { font-size: 10px; font-weight: 700; margin-top: 10px; padding: 2px 8px; border-radius: 20px; display: inline-block; }
+
+  /* Announcements */
+  .announce-list { display: flex; flex-direction: column; gap: 12px; }
+  .announce-card {
+    background: #1a0028; border: 1px solid #1e2a3a;
+    border-radius: 10px; padding: 16px;
+    display: flex; gap: 14px;
+  }
+  .announce-icon {
+    width: 38px; height: 38px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .announce-icon svg { width: 18px; height: 18px; }
+  .announce-title { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+  .announce-body  { font-size: 12px; color: #8892a4; margin-top: 3px; }
+  .announce-meta  { font-size: 11px; color: #3d4a5c; margin-top: 6px; }
+  .new-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e040fb; margin-right: 5px; vertical-align: middle; }
+
+  /* Chart */
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .chart-box {
+    background: #1a0028;
+    border: 1px solid #1e2a3a;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .chart-box canvas { max-height: 220px; }
+
+  /* Footer */
+  .footer {
+    position: fixed; bottom: 0; left: 220px; right: 0;
+    text-align: center; font-size: 11px; color: #3d4a5c;
+    padding: 6px; background: #0f1117; border-top: 1px solid #1e2a3a;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+    </div>
+    <h2>CyberFund<br>Dashboard</h2>
+    <span>Semester 2 · 2026</span>
+  </div>
+
+  <div class="nav">
+    <div class="nav-section">Menu</div>
+    <div class="nav-item active" onclick="showPage('overview', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Overview
+    </div>
+    <div class="nav-item" onclick="showPage('modules', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Modules
+    </div>
+    <div class="nav-item" onclick="showPage('quiz', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Quiz
+    </div>
+    <div class="nav-item" onclick="showPage('planner', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Planner
+    </div>
+    <div class="nav-item" onclick="showPage('leaderboard', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      Leaderboard
+    </div>
+    <div class="nav-section">Resources</div>
+    <div class="nav-item" onclick="showPage('notes', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Notes
+    </div>
+    <div class="nav-item" onclick="showPage('announcements', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Announcements
+    </div>
+  </div>
+
+  <div style="padding:16px 20px;border-top:1px solid #1e2a3a;margin-top:auto;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="avatar" style="background:#e040fb;font-size:12px;">AM</div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:#c9d1d9;">Ahmad Mukhriz</div>
+        <div style="font-size:11px;color:#57606a;">Student · Sem 2</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════ MAIN ══════════ -->
+<main class="main">
+
+  <!-- ── OVERVIEW ── -->
+  <div id="page-overview" class="page active">
+    <div class="page-header">
+      <div>
+        <h1>Overview</h1>
+        <p>Cybersecurity Fundamentals · Semester 2, 2026</p>
+      </div>
+      <span class="badge">Week 8 of 14</span>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-box">
+        <div class="section-title">Quiz Score Trend</div>
+        <canvas id="quizChart"></canvas>
+      </div>
+      <div class="chart-box">
+        <div class="section-title">Module Status</div>
+        <canvas id="moduleChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card"><div class="card-label">Overall Progress</div><div class="card-value text-blue">57%</div><div class="card-sub">8 of 14 weeks done</div></div>
+      <div class="card"><div class="card-label">Modules Completed</div><div class="card-value text-green">4 / 7</div><div class="card-sub">3 modules remaining</div></div>
+      <div class="card"><div class="card-label">Quiz Average</div><div class="card-value text-amber">82%</div><div class="card-sub">Last quiz: 85%</div></div>
+      <div class="card"><div class="card-label">Class Rank</div><div class="card-value text-purple">#5</div><div class="card-sub">Out of 32 students</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Module Progress</div>
+      <div class="progress-wrap"><div class="progress-label"><span>Introduction to Cybersecurity</span><span>100%</span></div><div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div></div>
+      <div class="progress-wrap"><div class="progress-label"><span>Networking Fundamentals</span><span>100%</span></div><div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div></div>
+      <div class="progress-wrap"><div class="progress-label"><span>Threats &amp; Vulnerabilities</span><span>100%</span></div><div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div></div>
+      <div class="progress-wrap"><div class="progress-label"><span>Cryptography Basics</span><span>100%</span></div><div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div></div>
+      <div class="progress-wrap"><div class="progress-label"><span>Network Security</span><span>60%</span></div><div class="progress-bar"><div class="progress-fill fill-blue" style="width:60%"></div></div></div>
+      <div class="progress-wrap"><div class="progress-label"><span>Web Application Security</span><span>10%</span></div><div class="progress-bar"><div class="progress-fill fill-amber" style="width:10%"></div></div></div>
+      <div class="progress-wrap"><div class="progress-label"><span>Incident Response &amp; Forensics</span><span>0%</span></div><div class="progress-bar"><div class="progress-fill fill-purple" style="width:0%"></div></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Upcoming This Week</div>
+      <div class="event-list">
+        <div class="event-row"><div class="event-dot" style="background:#e040fb;"></div><div class="event-info"><div class="event-title">Quiz 5 — Network Security</div><div class="event-date">Tuesday, 2 Dec 2026 · 10:00 AM</div></div><span class="event-tag tag-quiz">Quiz</span></div>
+        <div class="event-row"><div class="event-dot" style="background:#7c5cd8;"></div><div class="event-info"><div class="event-title">Assignment 3 Submission</div><div class="event-date">Friday, 5 Dec 2026 · 11:59 PM</div></div><span class="event-tag tag-assign">Assignment</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODULES ── -->
+  <div id="page-modules" class="page">
+    <div class="page-header"><div><h1>Modules</h1><p>All syllabus topics for this semester</p></div></div>
+    <div class="module-list">
+      <div class="module-row"><div><div class="module-name">1. Introduction to Cybersecurity</div><div class="module-desc">CIA Triad, threat landscape, security principles</div></div><div class="module-time">⏱ 3 hrs</div><span class="status-pill status-done">Completed</span></div>
+      <div class="module-row"><div><div class="module-name">2. Networking Fundamentals</div><div class="module-desc">OSI model, TCP/IP, protocols, subnetting</div></div><div class="module-time">⏱ 4 hrs</div><span class="status-pill status-done">Completed</span></div>
+      <div class="module-row"><div><div class="module-name">3. Threats &amp; Vulnerabilities</div><div class="module-desc">Malware types, phishing, social engineering, CVEs</div></div><div class="module-time">⏱ 3 hrs</div><span class="status-pill status-done">Completed</span></div>
+      <div class="module-row"><div><div class="module-name">4. Cryptography Basics</div><div class="module-desc">Symmetric/asymmetric encryption, hashing, PKI</div></div><div class="module-time">⏱ 4 hrs</div><span class="status-pill status-done">Completed</span></div>
+      <div class="module-row"><div><div class="module-name">5. Network Security</div><div class="module-desc">Firewalls, IDS/IPS, VPN, DMZ, access control</div></div><div class="module-time">⏱ 5 hrs</div><span class="status-pill status-wip">In Progress</span></div>
+      <div class="module-row"><div><div class="module-name">6. Web Application Security</div><div class="module-desc">OWASP Top 10, SQL injection, XSS, CSRF</div></div><div class="module-time">⏱ 4 hrs</div><span class="status-pill status-new">Not Started</span></div>
+      <div class="module-row"><div><div class="module-name">7. Incident Response &amp; Forensics</div><div class="module-desc">IR lifecycle, digital forensics, log analysis</div></div><div class="module-time">⏱ 4 hrs</div><span class="status-pill status-new">Not Started</span></div>
+    </div>
+  </div>
+
+  <!-- ── QUIZ ── -->
+  <div id="page-quiz" class="page">
+    <div class="page-header"><div><h1>Quiz &amp; Self-Assessment</h1><p>Test your knowledge per topic</p></div></div>
+
+    <div class="quiz-score-row">
+      <div class="score-chip">Quiz 1 — Intro: <strong>90%</strong></div>
+      <div class="score-chip">Quiz 2 — Networking: <strong>75%</strong></div>
+      <div class="score-chip">Quiz 3 — Threats: <strong>80%</strong></div>
+      <div class="score-chip">Quiz 4 — Crypto: <strong>85%</strong></div>
+      <div class="score-chip">Average: <strong>82.5%</strong></div>
+    </div>
+
+    <div class="section-title">Quiz 5 — Network Security (Practice)</div>
+
+    <!-- Q1 -->
+    <div class="quiz-card">
+      <div class="quiz-topic">Network Security</div>
+      <div class="quiz-q">Q1. What does a firewall primarily do?</div>
+      <div class="quiz-options" id="q1-opts">
+        <div class="quiz-opt" onclick="checkAnswer('q1',this,false)">A) Encrypts all data traffic</div>
+        <div class="quiz-opt" onclick="checkAnswer('q1',this,true)">B) Monitors and controls incoming/outgoing network traffic</div>
+        <div class="quiz-opt" onclick="checkAnswer('q1',this,false)">C) Stores backup copies of network data</div>
+        <div class="quiz-opt" onclick="checkAnswer('q1',this,false)">D) Assigns IP addresses to devices</div>
+      </div>
+      <div class="quiz-feedback ok"  id="q1-ok">✓ Correct! A firewall filters traffic based on predefined security rules.</div>
+      <div class="quiz-feedback bad" id="q1-bad">✗ Incorrect. The correct answer is B — a firewall monitors and controls network traffic.</div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-card">
+      <div class="quiz-topic">Network Security</div>
+      <div class="quiz-q">Q2. What is the difference between IDS and IPS?</div>
+      <div class="quiz-options" id="q2-opts">
+        <div class="quiz-opt" onclick="checkAnswer('q2',this,false)">A) IDS blocks threats; IPS only detects them</div>
+        <div class="quiz-opt" onclick="checkAnswer('q2',this,false)">B) They are exactly the same thing</div>
+        <div class="quiz-opt" onclick="checkAnswer('q2',this,true)">C) IDS detects threats; IPS detects and prevents them</div>
+        <div class="quiz-opt" onclick="checkAnswer('q2',this,false)">D) IPS is used for encryption, IDS for detection</div>
+      </div>
+      <div class="quiz-feedback ok"  id="q2-ok">✓ Correct! IDS = Intrusion Detection System (passive). IPS = Intrusion Prevention System (active — can block).</div>
+      <div class="quiz-feedback bad" id="q2-bad">✗ Incorrect. IDS detects only; IPS detects AND takes action to prevent threats.</div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-card">
+      <div class="quiz-topic">Cryptography</div>
+      <div class="quiz-q">Q3. Which algorithm is an example of asymmetric encryption?</div>
+      <div class="quiz-options" id="q3-opts">
+        <div class="quiz-opt" onclick="checkAnswer('q3',this,false)">A) AES</div>
+        <div class="quiz-opt" onclick="checkAnswer('q3',this,false)">B) DES</div>
+        <div class="quiz-opt" onclick="checkAnswer('q3',this,true)">C) RSA</div>
+        <div class="quiz-opt" onclick="checkAnswer('q3',this,false)">D) Blowfish</div>
+      </div>
+      <div class="quiz-feedback ok"  id="q3-ok">✓ Correct! RSA is an asymmetric algorithm using a public/private key pair.</div>
+      <div class="quiz-feedback bad" id="q3-bad">✗ Incorrect. RSA (C) is asymmetric. AES, DES, and Blowfish are symmetric algorithms.</div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-card">
+      <div class="quiz-topic">Threats &amp; Vulnerabilities</div>
+      <div class="quiz-q">Q4. What type of malware self-replicates across a network without user interaction?</div>
+      <div class="quiz-options" id="q4-opts">
+        <div class="quiz-opt" onclick="checkAnswer('q4',this,false)">A) Trojan</div>
+        <div class="quiz-opt" onclick="checkAnswer('q4',this,true)">B) Worm</div>
+        <div class="quiz-opt" onclick="checkAnswer('q4',this,false)">C) Virus</div>
+        <div class="quiz-opt" onclick="checkAnswer('q4',this,false)">D) Spyware</div>
+      </div>
+      <div class="quiz-feedback ok"  id="q4-ok">✓ Correct! A worm self-replicates and spreads across networks without needing to attach to a file.</div>
+      <div class="quiz-feedback bad" id="q4-bad">✗ Incorrect. The answer is B — a Worm. Unlike a virus, it spreads automatically without user interaction.</div>
+    </div>
+  </div>
+
+  <!-- ── PLANNER ── -->
+  <div id="page-planner" class="page">
+    <div class="page-header"><div><h1>Study Planner</h1><p>December 2026 · Week 8</p></div></div>
+
+    <div class="planner-grid">
+      <div class="day-cell"><div class="day-name">Mon</div><div class="day-num">1</div><div class="day-dot dot-blue"></div></div>
+      <div class="day-cell today"><div class="day-name">Tue</div><div class="day-num">2</div><div class="day-dot dot-blue"></div></div>
+      <div class="day-cell"><div class="day-name">Wed</div><div class="day-num">3</div><div class="day-dot dot-none"></div></div>
+      <div class="day-cell"><div class="day-name">Thu</div><div class="day-num">4</div><div class="day-dot dot-amber"></div></div>
+      <div class="day-cell"><div class="day-name">Fri</div><div class="day-num">5</div><div class="day-dot dot-amber"></div></div>
+      <div class="day-cell"><div class="day-name">Sat</div><div class="day-num">6</div><div class="day-dot dot-none"></div></div>
+      <div class="day-cell"><div class="day-name">Sun</div><div class="day-num">7</div><div class="day-dot dot-none"></div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Upcoming Deadlines &amp; Events</div>
+      <div class="event-list">
+        <div class="event-row"><div class="event-dot" style="background:#8892a4;"></div><div class="event-info"><div class="event-title">Lecture — Network Security (Part 2)</div><div class="event-date">Monday, 1 Dec · 9:00 AM — Hall B</div></div><span class="event-tag tag-lec">Lecture</span></div>
+        <div class="event-row"><div class="event-dot" style="background:#e040fb;"></div><div class="event-info"><div class="event-title">Quiz 5 — Network Security</div><div class="event-date">Tuesday, 2 Dec · 10:00 AM — Online</div></div><span class="event-tag tag-quiz">Quiz</span></div>
+        <div class="event-row"><div class="event-dot" style="background:#ff4081;"></div><div class="event-info"><div class="event-title">Lab 4 — Wireshark Packet Analysis</div><div class="event-date">Thursday, 4 Dec · 2:00 PM — Lab 3</div></div><span class="event-tag tag-assign">Lab</span></div>
+        <div class="event-row"><div class="event-dot" style="background:#7c5cd8;"></div><div class="event-info"><div class="event-title">Assignment 3 — Firewall Rules Report</div><div class="event-date">Friday, 5 Dec · 11:59 PM — LMS</div></div><span class="event-tag tag-assign">Assignment</span></div>
+        <div class="event-row"><div class="event-dot" style="background:#ef4444;"></div><div class="event-info"><div class="event-title">Mid-Term Exam (Modules 1–5)</div><div class="event-date">Monday, 15 Dec · 9:00 AM — Hall A</div></div><span class="event-tag tag-exam">Exam</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LEADERBOARD ── -->
+  <div id="page-leaderboard" class="page">
+    <div class="page-header"><div><h1>Leaderboard</h1><p>Class ranking based on quiz scores</p></div><span class="badge">32 Students</span></div>
+
+    <div class="card" style="margin-bottom:20px;padding:0;overflow:hidden;">
+      <table class="lb-table">
+        <thead>
+          <tr><th>Rank</th><th>Student</th><th>Score</th><th>Quizzes</th><th>Badge</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="rank-1">🥇 1</td><td><div class="avatar-cell"><div class="avatar" style="background:#ef4444;">NF</div>Nur Fatihah</div></td><td class="text-green"><strong>95%</strong></td><td style="color:#57606a;">5 / 5</td><td><span class="badge-pill badge-gold">Encryption Expert</span></td></tr>
+          <tr><td class="rank-2">🥈 2</td><td><div class="avatar-cell"><div class="avatar" style="background:#7c5cd8;">ZH</div>Zulaikha Hamid</div></td><td class="text-green"><strong>92%</strong></td><td style="color:#57606a;">5 / 5</td><td><span class="badge-pill badge-blue">Threat Hunter</span></td></tr>
+          <tr><td class="rank-3">🥉 3</td><td><div class="avatar-cell"><div class="avatar" style="background:#00e5ff;">RI</div>Razif Izwan</div></td><td class="text-green"><strong>89%</strong></td><td style="color:#57606a;">5 / 5</td><td><span class="badge-pill badge-purple">Firewall Master</span></td></tr>
+          <tr><td style="color:#8892a4;">4</td><td><div class="avatar-cell"><div class="avatar" style="background:#ff4081;">KA</div>Khairul Anwar</div></td><td class="text-amber"><strong>85%</strong></td><td style="color:#57606a;">5 / 5</td><td>—</td></tr>
+          <tr class="you"><td style="color:#e040fb;font-weight:700;">5 ← You</td><td><div class="avatar-cell"><div class="avatar" style="background:#e040fb;">AM</div>Ahmad Mukhriz</div></td><td class="text-blue"><strong>82%</strong></td><td style="color:#57606a;">5 / 5</td><td><span class="badge-pill badge-blue">Rising Star</span></td></tr>
+          <tr><td style="color:#8892a4;">6</td><td><div class="avatar-cell"><div class="avatar" style="background:#57606a;">SN</div>Siti Nabilah</div></td><td style="color:#8892a4;"><strong>79%</strong></td><td style="color:#57606a;">4 / 5</td><td>—</td></tr>
+          <tr><td style="color:#8892a4;">7</td><td><div class="avatar-cell"><div class="avatar" style="background:#3d4a5c;">FH</div>Farouk Hassan</div></td><td style="color:#8892a4;"><strong>74%</strong></td><td style="color:#57606a;">4 / 5</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Badges &amp; Achievements</div>
+      <div class="card-grid">
+        <div class="card" style="text-align:center;"><div style="font-size:28px;margin-bottom:6px;">🔐</div><div style="font-weight:700;color:#ff4081;margin-bottom:4px;">Encryption Expert</div><div style="font-size:11px;color:#57606a;">Score 90%+ on Cryptography quiz</div></div>
+        <div class="card" style="text-align:center;"><div style="font-size:28px;margin-bottom:6px;">🛡️</div><div style="font-weight:700;color:#e040fb;margin-bottom:4px;">Firewall Master</div><div style="font-size:11px;color:#57606a;">Complete Network Security module</div></div>
+        <div class="card" style="text-align:center;"><div style="font-size:28px;margin-bottom:6px;">🕵️</div><div style="font-weight:700;color:#7c5cd8;margin-bottom:4px;">Threat Hunter</div><div style="font-size:11px;color:#57606a;">Score 90%+ on Threats quiz</div></div>
+        <div class="card" style="text-align:center;"><div style="font-size:28px;margin-bottom:6px;">⭐</div><div style="font-weight:700;color:#e040fb;margin-bottom:4px;">Rising Star</div><div style="font-size:11px;color:#57606a;">Complete all quizzes in a semester</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── NOTES ── -->
+  <div id="page-notes" class="page">
+    <div class="page-header"><div><h1>Notes &amp; Cheat Sheets</h1><p>Quick reference for key cybersecurity concepts</p></div></div>
+    <div class="notes-grid">
+      <div class="note-card" style="border-top-color:#e040fb;">
+        <div class="note-topic">Module 1</div>
+        <div class="note-title">CIA Triad</div>
+        <div class="note-body">
+          <strong style="color:#e040fb;">Confidentiality</strong> — Only authorised users can access data.<br><br>
+          <strong style="color:#00e5ff;">Integrity</strong> — Data must not be altered without authorisation.<br><br>
+          <strong style="color:#ff4081;">Availability</strong> — Systems must be accessible when needed.
+        </div>
+        <span class="note-tag" style="background:#1a2540;color:#e040fb;border:1px solid #e040fb44;">Key Concept</span>
+      </div>
+      <div class="note-card" style="border-top-color:#00e5ff;">
+        <div class="note-topic">Module 3</div>
+        <div class="note-title">Malware Types</div>
+        <div class="note-body">
+          <strong>Virus</strong> — Attaches to files, spreads when executed.<br>
+          <strong>Worm</strong> — Self-replicates across networks.<br>
+          <strong>Trojan</strong> — Disguised as legitimate software.<br>
+          <strong>Ransomware</strong> — Encrypts data, demands ransom.<br>
+          <strong>Spyware</strong> — Secretly monitors user activity.
+        </div>
+        <span class="note-tag" style="background:#14291a;color:#00e5ff;border:1px solid #00e5ff44;">Threats</span>
+      </div>
+      <div class="note-card" style="border-top-color:#ff4081;">
+        <div class="note-topic">Module 4</div>
+        <div class="note-title">Encryption Quick Ref</div>
+        <div class="note-body">
+          <strong>Symmetric</strong> — Same key to encrypt &amp; decrypt. (AES, DES)<br><br>
+          <strong>Asymmetric</strong> — Public key encrypts, private key decrypts. (RSA, ECC)<br><br>
+          <strong>Hashing</strong> — One-way function, no decryption. (MD5, SHA-256)
+        </div>
+        <span class="note-tag" style="background:#2a1f00;color:#ff4081;border:1px solid #ff408144;">Crypto</span>
+      </div>
+      <div class="note-card" style="border-top-color:#7c5cd8;">
+        <div class="note-topic">Module 5</div>
+        <div class="note-title">Network Security Terms</div>
+        <div class="note-body">
+          <strong>Firewall</strong> — Filters traffic by rules.<br>
+          <strong>IDS</strong> — Detects intrusions (passive).<br>
+          <strong>IPS</strong> — Detects &amp; blocks intrusions (active).<br>
+          <strong>VPN</strong> — Encrypted tunnel over public network.<br>
+          <strong>DMZ</strong> — Isolated zone between public &amp; private.
+        </div>
+        <span class="note-tag" style="background:#1f1a40;color:#7c5cd8;border:1px solid #7c5cd844;">Network</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ANNOUNCEMENTS ── -->
+  <div id="page-announcements" class="page">
+    <div class="page-header"><div><h1>Announcements</h1><p>Latest updates from your lecturer</p></div></div>
+    <div class="announce-list">
+      <div class="announce-card">
+        <div class="announce-icon" style="background:#1a2540;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e040fb" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div>
+          <div class="announce-title"><span class="new-dot"></span>Quiz 5 is LIVE — Network Security</div>
+          <div class="announce-body">Quiz 5 on Network Security is now available on LMS. 20 MCQ, 30 minutes duration. Attempt by Tuesday, 2 Dec 10:00 AM.</div>
+          <div class="announce-meta">Posted by Dr. Amirul Fadzli · 1 Dec 2026, 8:00 AM</div>
+        </div>
+      </div>
+      <div class="announce-card">
+        <div class="announce-icon" style="background:#1f1a40;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#7c5cd8" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div>
+          <div class="announce-title"><span class="new-dot"></span>Assignment 3 — Firewall Rules Report</div>
+          <div class="announce-body">Assignment 3 details uploaded to LMS. Submit Firewall Rules analysis report by Friday, 5 Dec 11:59 PM. Min 8 pages, APA format.</div>
+          <div class="announce-meta">Posted by Dr. Amirul Fadzli · 29 Nov 2026, 3:15 PM</div>
+        </div>
+      </div>
+      <div class="announce-card">
+        <div class="announce-icon" style="background:#2a1414;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div>
+          <div class="announce-title">Mid-Term Exam — 15 December 2026</div>
+          <div class="announce-body">Covers Modules 1–5. Venue: Hall A. 9:00 AM, duration 2 hours. Bring student ID &amp; stationery. No electronic devices allowed.</div>
+          <div class="announce-meta">Posted by Dr. Amirul Fadzli · 25 Nov 2026, 10:00 AM</div>
+        </div>
+      </div>
+      <div class="announce-card">
+        <div class="announce-icon" style="background:#14291a;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div>
+          <div class="announce-title">Lab 4 — Wireshark Packet Analysis</div>
+          <div class="announce-body">Lab 4 on Thursday, 4 Dec at 2:00 PM in Lab 3. Install Wireshark v4.x on your laptop before the session. Lab manual is on LMS.</div>
+          <div class="announce-meta">Posted by Dr. Amirul Fadzli · 24 Nov 2026, 2:00 PM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="footer">Made with IBM Bob</div>
+
+<script>
+  function showPage(id, el) {
+    document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+    document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
+    document.getElementById('page-' + id).classList.add('active');
+    el.classList.add('active');
+  }
+
+  // Quiz Score Trend — Line Chart
+  new Chart(document.getElementById('quizChart'), {
+    type: 'line',
+    data: {
+      labels: ['Quiz 1', 'Quiz 2', 'Quiz 3', 'Quiz 4'],
+      datasets: [{
+        label: 'Score (%)',
+        data: [90, 75, 80, 85],
+        borderColor: '#e040fb',
+        backgroundColor: 'rgba(224,64,251,0.10)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#e040fb',
+        pointRadius: 5,
+        pointHoverRadius: 7,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e2a3a',
+          titleColor: '#e2e8f0',
+          bodyColor: '#8892a4',
+          callbacks: { label: function(ctx){ return ctx.parsed.y + '%'; } }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#57606a', font: { size: 11 } },
+          grid: { color: '#1e2a3a' }
+        },
+        y: {
+          min: 60, max: 100,
+          ticks: { color: '#57606a', font: { size: 11 }, callback: function(v){ return v + '%'; } },
+          grid: { color: '#1e2a3a' }
+        }
+      }
+    }
+  });
+
+  // Module Status — Donut Chart
+  new Chart(document.getElementById('moduleChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Completed', 'In Progress', 'Not Started'],
+      datasets: [{
+        data: [4, 1, 2],
+        backgroundColor: ['#00e5ff', '#e040fb', '#3d4a5c'],
+        borderColor: ['#14291a', '#1a2540', '#1e2a3a'],
+        borderWidth: 2,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#8892a4',
+            font: { size: 11 },
+            padding: 16,
+            boxWidth: 10,
+            boxHeight: 10,
+          }
+        },
+        tooltip: {
+          backgroundColor: '#1e2a3a',
+          titleColor: '#e2e8f0',
+          bodyColor: '#8892a4',
+          callbacks: { label: function(ctx){ return ' ' + ctx.label + ': ' + ctx.parsed + ' modul'; } }
+        }
+      }
+    }
+  });
+
+  function checkAnswer(qid, el, isCorrect) {
+    var opts = document.getElementById(qid + '-opts').querySelectorAll('.quiz-opt');
+    opts.forEach(function(o){ o.classList.add('disabled'); o.style.pointerEvents = 'none'; });
+    el.classList.add(isCorrect ? 'correct' : 'wrong');
+    if (isCorrect) {
+      document.getElementById(qid + '-ok').classList.add('show');
+    } else {
+      document.getElementById(qid + '-bad').classList.add('show');
+    }
+  }
+</script>
+
+</body>
+</html>
